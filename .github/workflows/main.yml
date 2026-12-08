@@ -1,0 +1,37 @@
+name: Build NoDiscordDuck Dylib
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch fishhook (iOS 15+ vm_protect fixed)
+        run: |
+          curl -sLO https://raw.githubusercontent.com/facebook/fishhook/main/fishhook.h
+          curl -sLO https://raw.githubusercontent.com/facebook/fishhook/main/fishhook.c
+
+      - name: Compile ARM64 Dylib
+        run: |
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=14.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -O2 \
+            -framework Foundation \
+            -framework AVFoundation \
+            -framework AudioToolbox \
+            -install_name @rpath/NoDiscordDuck.dylib \
+            NoDiscordDuck.m fishhook.c \
+            -o NoDiscordDuck.dylib
+          codesign -f -s - NoDiscordDuck.dylib
+
+      - name: Upload Dylib Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoDiscordDuck-dylib
+          path: NoDiscordDuck.dylib
